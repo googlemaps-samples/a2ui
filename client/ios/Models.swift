@@ -47,7 +47,8 @@ struct ChatMessage: Identifiable {
   ///
   /// - Parameters:
   ///   - content: The text content of the message.
-  ///   - isUser: A boolean indicating whether the message is from the user (`true`) or the agent (`false`).
+  ///   - isUser: A boolean indicating whether the message is from the user (`true`) or the agent
+  ///     (`false`).
   /// - Returns: A new `ChatMessage` instance.
   static func text(content: String, isUser: Bool) -> ChatMessage {
     return ChatMessage(kind: .text(content: content, isUser: isUser))

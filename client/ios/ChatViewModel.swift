@@ -29,11 +29,13 @@ class ChatViewModel: ObservableObject {
 
   private let chatService: ChatServiceProtocol
   private let googleMapsApiKey = "$GOOGLE_MAPS_API_KEY"
-  // Tracks the message ID of the currently streaming A2UI card so subsequent chunks update it in-place.
+  // Tracks the message ID of the currently streaming A2UI card so subsequent chunks update it
+  // in-place.
   private var currentStreamingA2UIMessageId: UUID? = nil
   // Tracks the message ID of the currently streaming text bubble so text updates in-place.
   private var currentStreamingTextMessageId: UUID? = nil
-  // Holds the latest structural components and accumulated data model updates for the active streaming card.
+  // Holds the latest structural components and accumulated data model updates for the active
+  // streaming card.
   private(set) var currentUpdateComponentsMsg: [String: Any]? = nil
   private(set) var currentUpdateDataModelMsgs: [[String: Any]] = []
 
@@ -102,7 +104,8 @@ class ChatViewModel: ObservableObject {
           if (msg["updateDataModel"] as? [String: Any])?["surfaceId"] as? String == "dummy_status" {
             return
           }
-          // Omit createSurface so core-shell.ts auto-injects it once when the surface does not exist yet.
+          // Omit createSurface so core-shell.ts auto-injects it once when the surface does not
+          // exist yet.
           if msg["updateComponents"] != nil { self.currentUpdateComponentsMsg = msg }
           if msg["updateDataModel"] != nil { self.currentUpdateDataModelMsgs.append(msg) }
         }
