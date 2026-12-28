@@ -19,6 +19,7 @@ from unittest import mock
 
 from a2a.server.agent_execution import RequestContext
 from a2a.server.events import EventQueue
+from a2a.types import InvalidParamsError
 from a2a.utils.errors import ServerError
 
 from agent import MAUIAgent
@@ -59,15 +60,21 @@ class MAUIAgentExecutorTest(unittest.IsolatedAsyncioTestCase):
         grounding_template_agent=self.grounding_template_agent,
     )
 
-  def _build_context(self, user_input: str) -> RequestContext:
+  def _build_context(
+      self, user_input: str, *, include_task: bool = True
+  ) -> RequestContext:
+    """Builds a mock RequestContext for executor tests."""
     context = mock.MagicMock(spec=RequestContext)
     context.message = None
     context.get_user_input.return_value = user_input
     context.requested_extensions = []
-    task = mock.MagicMock()
-    task.id = "task-1"
-    task.context_id = "ctx-1"
-    context.current_task = task
+    if include_task:
+      task = mock.MagicMock()
+      task.id = "task-1"
+      task.context_id = "ctx-1"
+      context.current_task = task
+    else:
+      context.current_task = None
     return context
 
   async def test_route_mcp(self):
@@ -125,9 +132,9 @@ class MAUIAgentExecutorTest(unittest.IsolatedAsyncioTestCase):
     event_queue = mock.MagicMock(spec=EventQueue)
     with self.assertRaises(ServerError) as exc_info:
       await executor.execute(context, event_queue)
-    self.assertEqual(
-        exc_info.exception.error.message, "Template Agent is not configured."
-    )
+    error = exc_info.exception.error
+    self.assertIsNotNone(error)
+    self.assertEqual(error.message, "Template Agent is not configured.")
 
   async def test_missing_grounding_template_agent_raises(self):
     """Verifies that [GROUNDING_TEMPLATE] query raises ServerError when grounding_template_agent is missing."""
@@ -142,10 +149,21 @@ class MAUIAgentExecutorTest(unittest.IsolatedAsyncioTestCase):
     event_queue = mock.MagicMock(spec=EventQueue)
     with self.assertRaises(ServerError) as exc_info:
       await executor.execute(context, event_queue)
+    error = exc_info.exception.error
+    self.assertIsNotNone(error)
     self.assertEqual(
-        exc_info.exception.error.message,
+        error.message,
         "Grounding Template Agent is not configured.",
     )
+
+  async def test_missing_task_and_message_raises(self):
+    context = self._build_context("coffee", include_task=False)
+    event_queue = mock.create_autospec(EventQueue, instance=True)
+    with self.assertRaises(ServerError) as exc_info:
+      await self.executor.execute(context, event_queue)
+    error = exc_info.exception.error
+    self.assertIsInstance(error, InvalidParamsError)
+    self.assertEqual(error.message, "Request message is required.")
 
 
 if __name__ == "__main__":

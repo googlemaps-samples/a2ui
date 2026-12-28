@@ -20,6 +20,7 @@ from a2a.server.events import EventQueue
 from a2a.server.tasks import TaskUpdater
 from a2a.types import (
     DataPart,
+    InvalidParamsError,
     Part,
     Task,
     TaskState,
@@ -165,6 +166,10 @@ class MAUIAgentExecutor(AgentExecutor):
     task = context.current_task
 
     if not task:
+      if context.message is None:
+        raise ServerError(
+            error=InvalidParamsError(message="Request message is required.")
+        )
       task = new_task(context.message)
       await event_queue.enqueue_event(task)
     updater = TaskUpdater(event_queue, task.id, task.context_id)
